@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linker·Studio | 個人頁面編輯器</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Noto+Sans+TC:wght@300;500;700&family=Playfair+Display:wght@600&family=Roboto:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --studio-bg: #ecf0f3;
+      --studio-fg: #4b4b4e;
+      --studio-muted: #96979c;
+      --studio-accent: #d41b8d;
+      --neu-out: -5px -5px 10px #ffffff, 5px 5px 10px #ceced1;
+      --neu-in: inset -3px -3px 7px #ffffff, inset 3px 3px 7px #ceced1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Roboto", "Noto Sans TC", sans-serif;
+      background: var(--studio-bg);
+      color: var(--studio-fg);
+      min-height: 100vh;
+    }
+
+    /* Top Navbar */
+    nav {
+      width: 100%;
+      padding: 12px 24px;
+      background: var(--studio-bg);
+      box-shadow: 0 4px 12px rgba(206, 206, 209, 0.7);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .logo {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--studio-fg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo span { color: var(--studio-accent); }
+    .nav-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      border: none;
+      background: var(--studio-bg);
+      color: var(--studio-fg);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--neu-out);
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-btn:hover { box-shadow: var(--neu-in); color: var(--studio-accent); }
+    .nav-btn.primary {
+      background: var(--studio-accent);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(212, 27, 141, 0.35);
+    }
+    .nav-btn.primary:hover { opacity: 0.92; box-shadow: 0 2px 8px rgba(212, 27, 141, 0.45); color: #fff; }
+
+    /* Workspace Layout */
+    .workspace {
+      max-width: 1320px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Editor Panel */
+    .editor-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .panel-card {
+      background: var(--studio-bg);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: var(--neu-out);
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--studio-fg);
+    }
+    .panel-title i { color: var(--studio-accent); margin-right: 6px; }
+
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--studio-muted);
+      margin-bottom: 6px;
+    }
+    .field input[type="text"],
+    .field input[type="url"],
+    .field textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      background: var(--studio-bg);
+      box-shadow: var(--neu-in);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: var(--studio-fg);
+      font-family: inherit;
+    }
+    .field textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
+
+    /* Shape & Theme Pills */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill-btn {
+      border: none;
+      background: var(--studio-bg);
+      color: var(--studio-fg);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--neu-out);
+      transition: 0.2s;
+    }
+    .pill-btn.active {
+      box-shadow: var(--neu-in);
+      color: var(--studio-accent);
+    }
+    .row-flex {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .file-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--neu-out);
+      color: var(--studio-fg);
+    }
+    .file-label:hover { box-shadow: var(--neu-in); color: var(--studio-accent); }
+
+    /* Link Editor Items */
+    .link-list-editor {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .link-editor-item {
+      background: var(--studio-bg);
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: var(--neu-in);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .link-inputs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .link-inputs input {
+      border: none;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: var(--studio-fg);
+      outline: none;
+    }
+    .link-inputs .full { grid-column: span 2; }
+    .icon-btn {
+      border: none;
+      background: var(--studio-bg);
+      color: #e74c3c;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: var(--neu-out);
+    }
+    .icon-btn:hover { box-shadow: var(--neu-in); }
+
+    /* Preview Panel */
+    .preview-panel {
+      position: sticky;
+      top: 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .preview-stage {
+      width: 100%;
+      max-width: 400px;
+      min-height: 640px;
+      border-radius: 36px;
+      padding: 28px 20px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 20px 45px rgba(49, 52, 75, 0.25);
+      border: 8px solid #2b2d3c;
+      transition: background 0.3s ease;
+    }
+    #preview-matrix {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.25;
+      z-index: 0;
+    }
+
+    /* Themes for Preview Stage */
+    .preview-stage[data-theme="yuki"] {
+      background: radial-gradient(circle at top, #3b1936 0%, #111 100%);
+      --p-fg: #ffffff;
+      --p-muted: rgba(255, 255, 255, 0.8);
+      --p-card-bg: rgba(148, 71, 129, 0.26);
+      --p-card-border: rgba(179, 179, 179, 0.35);
+      --p-card-shadow: 0 0 30px rgba(190, 20, 206, 0.28), inset 0 0 15px rgba(233, 15, 179, 0.45);
+      --p-btn-bg: rgba(0, 0, 0, 0.5);
+      --p-btn-border: rgba(255, 255, 255, 0.7);
+      --p-accent: #eeeeee;
+    }
+    .preview-stage[data-theme="neumorphic"] {
+      background: #ecf0f3;
+      --p-fg: #31344b;
+      --p-muted: #5a5f7d;
+      --p-card-bg: #ecf0f3;
+      --p-card-border: transparent;
+      --p-card-shadow: -6px -6px 14px #fff, 6px 6px 14px #ceced1;
+      --p-btn-bg: #ecf0f3;
+      --p-btn-border: transparent;
+      --p-accent: var(--studio-accent);
+    }
+    .preview-stage[data-theme="midnight"] {
+      background: linear-gradient(160deg, #0f172a, #1e293b);
+      --p-fg: #f8fafc;
+      --p-muted: #94a3b8;
+      --p-card-bg: rgba(30, 41, 59, 0.85);
+      --p-card-border: rgba(148, 163, 184, 0.25);
+      --p-card-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+      --p-btn-bg: rgba(15, 23, 42, 0.75);
+      --p-btn-border: rgba(148, 163, 184, 0.35);
+      --p-accent: #38bdf8;
+    }
+    .preview-stage[data-theme="minimal"] {
+      background: #f9fafb;
+      --p-fg: #111827;
+      --p-muted: #4b5563;
+      --p-card-bg: #ffffff;
+      --p-card-border: #e5e7eb;
+      --p-card-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
+      --p-btn-bg: #f3f4f6;
+      --p-btn-border: #d1d5db;
+      --p-accent: #111827;
+    }
+    .preview-stage[data-theme="sand"] {
+      background: #f5efe6;
+      --p-fg: #3e3529;
+      --p-muted: #6e5f4b;
+      --p-card-bg: #faf6f0;
+      --p-card-border: #e6d8c3;
+      --p-card-shadow: 0 10px 25px rgba(62, 53, 41, 0.08);
+      --p-btn-bg: #efe6d8;
+      --p-btn-border: #d9c7ad;
+      --p-accent: #a66a38;
+    }
+
+    /* Profile Card inside Preview */
+    .p-card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      background: var(--p-card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--p-card-border);
+      border-radius: 14px;
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--p-fg);
+      box-shadow: var(--p-card-shadow);
+      font-family: "Fira Code", "Noto Sans TC", monospace;
+    }
+    .p-avatar-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 14px;
+    }
+    .p-avatar-ring {
+      position: absolute;
+      inset: -7px;
+      border: 2px dashed var(--p-accent);
+      border-radius: 50%;
+      animation: spin 15s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .p-avatar {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 2px solid rgba(0, 0, 0, 0.5);
+      background: #222;
+      transition: 0.3s;
+    }
+    .shape-circle { border-radius: 50%; }
+    .shape-squircle { border-radius: 26%; }
+    .shape-square { border-radius: 8px; }
+    .shape-pill { border-radius: 40px 40px 14px 14px; }
+    .shape-hex { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%); border: none; }
+
+    .p-name {
+      font-family: "Playfair Display", "Noto Sans TC", serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .p-handle {
+      font-size: 0.78rem;
+      color: var(--p-muted);
+      margin-bottom: 14px;
+      font-family: "Share Tech Mono", monospace;
+    }
+    .p-bio-box {
+      background: rgba(48, 48, 48, 0.16);
+      border-left: 3px solid var(--p-accent);
+      padding: 8px 12px;
+      margin-bottom: 16px;
+      border-radius: 4px 8px 8px 4px;
+      text-align: left;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      white-space: pre-line;
+      color: var(--p-fg);
+    }
+    .p-audio-title {
+      font-family: "Share Tech Mono", monospace;
+      font-size: 0.85rem;
+      text-align: left;
+      margin: 10px 0 8px;
+      border-left: 4px solid var(--p-accent);
+      padding-left: 8px;
+      letter-spacing: 0.08em;
+    }
+    .p-track {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(180, 180, 180, 0.45);
+      background: rgba(112, 112, 112, 0.22);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+    .p-links {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .p-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--p-fg);
+      background: var(--p-btn-bg);
+      border: 1px solid var(--p-btn-border);
+      text-align: left;
+      transition: 0.2s;
+    }
+    .p-btn:hover {
+      background: rgba(212, 27, 141, 0.5);
+      border-color: var(--p-accent);
+      transform: scale(1.02);
+    }
+    .p-footer {
+      margin-top: 18px;
+      font-size: 10px;
+      font-family: "Share Tech Mono", monospace;
+      color: var(--p-muted);
+      opacity: 0.75;
+    }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      .preview-panel { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <div class="logo"><i class="fas fa-wand-magic-sparkles"></i> Linker<span>·Studio</span></div>
+    <div class="nav-actions">
+      <button class="nav-btn" id="reset-btn"><i class="fas fa-rotate-left"></i> 重設為預設</button>
+      <button class="nav-btn primary" id="export-btn"><i class="fas fa-download"></i> 下載 HTML 頁面</button>
+    </div>
+  </nav>
+
+  <main class="workspace">
+    <!-- Left: Editor -->
+    <section class="editor-panel">
+      <div class="panel-card">
+        <div class="panel-title"><span><i class="fas fa-user-circle"></i> Profile 個人資料</span></div>
+        <div class="field">
+          <label>頭像網址 / 上傳圖片</label>
+          <div class="row-flex">
+            <input type="text" id="in-avatar" style="flex:1;" placeholder="" />
+            <label class="file-label">
+              <i class="fas fa-upload"></i> 上傳
+              <input type="file" id="in-avatar-file" accept="image/*" hidden />
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Avatar Shape 頭像形狀</label>
+          <div class="pill-group" id="shape-group">
+            <button class="pill-btn active" data-shape="circle">Circle</button>
+            <button class="pill-btn" data-shape="squircle">Squircle</button>
+            <button class="pill-btn" data-shape="square">Square</button>
+            <button class="pill-btn" data-shape="pill">Pill</button>
+            <button class="pill-btn" data-shape="hex">Hexagon</button>
+          </div>
+          <label style="margin-top:10px; justify-content:flex-start; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="in-ring" checked /> 顯示旋轉虛線外框 (avatar-ring)
+          </label>
+        </div>
+        <div class="field">
+          <label>Display Name 顯示名稱</label>
+          <input type="text" id="in-name" />
+        </div>
+        <div class="field">
+          <label>Handle 帳號標籤</label>
+          <input type="text" id="in-handle" />
+        </div>
+        <div class="field">
+          <label>Bio 自我介紹 <span id="bio-count">0/160</span></label>
+          <textarea id="in-bio" maxlength="160"></textarea>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title"><span><i class="fas fa-palette"></i> Theme 主題風格</span></div>
+        <div class="pill-group" id="theme-group">
+          <button class="pill-btn active" data-theme="cyber glass">Cyber Glass</button>
+          <button class="pill-btn" data-theme="neumorphic">Neumorphic</button>
+          <button class="pill-btn" data-theme="midnight">Midnight Dark</button>
+          <button class="pill-btn" data-theme="minimal">Minimal White</button>
+          <button class="pill-btn" data-theme="sand">Warm Sand</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span><i class="fas fa-music"></i> Audio Log 音樂卡片</span>
+          <label style="font-size:12px; font-weight:500; cursor:pointer;">
+            <input type="checkbox" id="in-audio-show" checked /> 顯示
+          </label>
+        </div>
+        <div class="field">
+          <label>顯示歌名</label>
+          <input type="text" id="in-audio-title" />
+        </div>
+        <div class="field">
+          <label>音訊檔名 / URL</label>
+          <input type="text" id="in-audio-src" />
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">
+          <span><i class="fas fa-link"></i> Links 社群連結</span>
+          <button class="nav-btn" id="add-link-btn" style="padding:5px 10px; font-size:12px;"><i class="fas fa-plus"></i> 新增連結</button>
+        </div>
+        <div class="link-list-editor" id="link-editor-list"></div>
+      </div>
+    </section>
+
+    <!-- Right: Live Preview -->
+    <aside class="preview-panel">
+      <div class="preview-stage" id="preview-stage" data-theme="yuki">
+        <canvas id="preview-matrix"></canvas>
+        <div class="p-card">
+          <div class="p-avatar-wrap">
+            <div class="p-avatar-ring" id="pv-ring"></div>
+            <img id="pv-avatar" class="p-avatar shape-circle" src="" alt="Avatar" />
+          </div>
+          <h1 class="p-name" id="pv-name"></h1>
+          <div class="p-handle" id="pv-handle"></div>
+          <div class="p-bio-box" id="pv-bio"></div>
+
+          <div id="pv-audio-section">
+            <div class="p-audio-title"><i class="fas fa-terminal"></i> CORE_AUDIO_LOG</div>
+            <div class="p-track">
+              <span id="pv-audio-title"></span>
+              <i class="fas fa-play"></i>
+            </div>
+          </div>
+
+          <div class="p-links" id="pv-links"></div>
+          <div class="p-footer">SYS.STATUS: ONLINE // © 2026 Hoi-Yin art</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const DEFAULT_DATA = {
+      name: '',
+      handle: '',
+      bio: '',
+      avatar: '',
+      shape: 'circle',
+      showRing: true,
+      theme: 'yuki',
+      showAudio: true,
+      audioTitle: '',
+      audioSrc: '',
+      links: [
+        
+      ]
+    };
+
+    const STORAGE_KEY = 'linker_studio_yuki_v1';
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_DATA);
+
+    const els = {
+      inAvatar: document.getElementById('in-avatar'),
+      inAvatarFile: document.getElementById('in-avatar-file'),
+      inName: document.getElementById('in-name'),
+      inHandle: document.getElementById('in-handle'),
+      inBio: document.getElementById('in-bio'),
+      bioCount: document.getElementById('bio-count'),
+      inRing: document.getElementById('in-ring'),
+      inAudioShow: document.getElementById('in-audio-show'),
+      inAudioTitle: document.getElementById('in-audio-title'),
+      inAudioSrc: document.getElementById('in-audio-src'),
+      linkEditorList: document.getElementById('link-editor-list'),
+      pvStage: document.getElementById('preview-stage'),
+      pvAvatar: document.getElementById('pv-avatar'),
+      pvRing: document.getElementById('pv-ring'),
+      pvName: document.getElementById('pv-name'),
+      pvHandle: document.getElementById('pv-handle'),
+      pvBio: document.getElementById('pv-bio'),
+      pvAudioSection: document.getElementById('pv-audio-section'),
+      pvAudioTitle: document.getElementById('pv-audio-title'),
+      pvLinks: document.getElementById('pv-links')
+    };
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function renderEditorInputs() {
+      els.inAvatar.value = state.avatar;
+      els.inName.value = state.name;
+      els.inHandle.value = state.handle;
+      els.inBio.value = state.bio;
+      els.bioCount.textContent = `${state.bio.length}/160`;
+      els.inRing.checked = state.showRing;
+      els.inAudioShow.checked = state.showAudio;
+      els.inAudioTitle.value = state.audioTitle;
+      els.inAudioSrc.value = state.audioSrc;
+
+      document.querySelectorAll('#shape-group .pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.shape === state.shape);
+      });
+      document.querySelectorAll('#theme-group .pill-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.theme === state.theme);
+      });
+
+      els.linkEditorList.innerHTML = '';
+      state.links.forEach((link, idx) => {
+        const div = document.createElement('div');
+        div.className = 'link-editor-item';
+        div.innerHTML = `
+          <div class="link-inputs">
+            <input type="text" class="full" data-idx="${idx}" data-field="label" value="${link.label.replace(/"/g, '&quot;')}" placeholder="顯示文字" />
+            <input type="text" data-idx="${idx}" data-field="icon" value="${link.icon}" placeholder="FA Icon (例: fab fa-discord)" />
+            <input type="url" data-idx="${idx}" data-field="url" value="${link.url}" placeholder="https://..." />
+          </div>
+          <button class="icon-btn" data-del="${idx}" title="刪除"><i class="fas fa-trash"></i></button>
+        `;
+        els.linkEditorList.appendChild(div);
+      });
+
+      els.linkEditorList.querySelectorAll('input').forEach(inp => {
+        inp.addEventListener('input', e => {
+          const i = e.target.dataset.idx;
+          const f = e.target.dataset.field;
+          state.links[i][f] = e.target.value;
+          save(); renderPreview();
+        });
+      });
+      els.linkEditorList.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.links.splice(Number(btn.dataset.del), 1);
+          save(); renderEditorInputs(); renderPreview();
+        });
+      });
+    }
+
+    function renderPreview() {
+      els.pvStage.dataset.theme = state.theme;
+      els.pvAvatar.src = state.avatar || 'https://placehold.co/120x120/222/fff?text=Yuki';
+      els.pvAvatar.className = `p-avatar shape-${state.shape}`;
+      els.pvRing.style.display = state.showRing ? 'block' : 'none';
+      els.pvRing.style.borderRadius = state.shape === 'circle' ? '50%' : (state.shape === 'square' ? '12px' : '28%');
+      els.pvName.textContent = state.name;
+      els.pvHandle.textContent = state.handle;
+      els.pvBio.textContent = state.bio;
+      els.pvAudioSection.style.display = state.showAudio ? 'block' : 'none';
+      els.pvAudioTitle.textContent = state.audioTitle;
+
+      els.pvLinks.innerHTML = state.links.map(l => `
+        <a class="p-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">
+          <i class="${l.icon || 'fas fa-link'}"></i>
+          <span>${l.label}</span>
+        </a>
+      `).join('');
+    }
+
+    // Bindings
+    ['input'].forEach(ev => {
+      els.inAvatar.addEventListener(ev, e => { state.avatar = e.target.value; save(); renderPreview(); });
+      els.inName.addEventListener(ev, e => { state.name = e.target.value; save(); renderPreview(); });
+      els.inHandle.addEventListener(ev, e => { state.handle = e.target.value; save(); renderPreview(); });
+      els.inBio.addEventListener(ev, e => {
+        state.bio = e.target.value;
+        els.bioCount.textContent = `${state.bio.length}/160`;
+        save(); renderPreview();
+      });
+      els.inAudioTitle.addEventListener(ev, e => { state.audioTitle = e.target.value; save(); renderPreview(); });
+      els.inAudioSrc.addEventListener(ev, e => { state.audioSrc = e.target.value; save(); });
+    });
+
+    els.inAvatarFile.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => { state.avatar = reader.result; els.inAvatar.value = reader.result; save(); renderPreview(); };
+      reader.readAsDataURL(file);
+    });
+
+    els.inRing.addEventListener('change', e => { state.showRing = e.target.checked; save(); renderPreview(); });
+    els.inAudioShow.addEventListener('change', e => { state.showAudio = e.target.checked; save(); renderPreview(); });
+
+    document.querySelectorAll('#shape-group .pill-btn').forEach(b => {
+      b.addEventListener('click', () => { state.shape = b.dataset.shape; save(); renderEditorInputs(); renderPreview(); });
+    });
+    document.querySelectorAll('#theme-group .pill-btn').forEach(b => {
+      b.addEventListener('click', () => { state.theme = b.dataset.theme; save(); renderEditorInputs(); renderPreview(); });
+    });
+
+    document.getElementById('add-link-btn').addEventListener('click', () => {
+      state.links.push({ label: '新連結', url: 'https://', icon: 'fas fa-link' });
+      save(); renderEditorInputs(); renderPreview();
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_DATA);
+      save(); renderEditorInputs(); renderPreview();
+    });
+
+    document.getElementById('export-btn').addEventListener('click', () => {
+      const linksHtml = state.links.map(l => `      <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="btn"><i class="${l.icon}"></i> ${l.label}</a>`).join('\n');
+      const html = `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${state.name} - 個人頁面</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    body{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#111;color:#fff;font-family:'Fira Code','Noto Sans TC',monospace;}
+    .card{max-width:360px;width:100%;background:rgba(148,71,129,0.25);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.3);border-radius:14px;padding:32px 24px;text-align:center;}
+    .avatar{width:96px;height:96px;object-fit:cover;border-radius:${state.shape === 'circle' ? '50%' : '18px'};border:2px solid #eee;margin-bottom:14px;}
+    h1{margin:0 0 6px;font-size:1.7rem;}
+    .bio{text-align:left;white-space:pre-line;font-size:0.85rem;line-height:1.6;border-left:3px solid #eee;padding-left:10px;margin:16px 0;}
+    .links{display:flex;flex-direction:column;gap:10px;}
+    .btn{display:flex;align-items:center;gap:10px;padding:12px;border-radius:6px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.65);color:#fff;text-decoration:none;font-size:0.85rem;}
+    .btn:hover{background:rgba(212,27,141,0.5);}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img class="avatar" src="${state.avatar}" alt="Avatar" />
+    <h1>${state.name}</h1>
+    <div>${state.handle}</div>
+    <div class="bio">${state.bio}</div>
+    <div class="links">
+${linksHtml}
+    </div>
+  </div>
+</body>
+</html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${state.name.replace(/\s+/g, '_')}_profile.html`;
+      a.click();
+    });
+
+    // Subtle Matrix Rain in Preview Stage (only visible in Yuki theme)
+    const canvas = document.getElementById('preview-matrix');
+    const ctx = canvas.getContext('2d');
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ｦｧｨｩｪｫｬｭｮｯｱｲｳｴｵｶｷｸｹｺ'.split('');
+    let drops = [];
+    function initCanvas() {
+      canvas.width = els.pvStage.clientWidth || 380;
+      canvas.height = els.pvStage.clientHeight || 640;
+      drops = Array(Math.floor(canvas.width / 14)).fill(1);
+    }
+    initCanvas();
+    setInterval(() => {
+      if (state.theme !== 'yuki') {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+      ctx.fillStyle = 'rgba(17, 10, 20, 0.08)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#f472b6';
+      ctx.font = '13px monospace';
+      drops.forEach((y, i) => {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * 14, y * 14);
+        if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      });
+    }, 45);
+
+    renderEditorInputs();
+    renderPreview();
+  </script>
+</body>
+</html>
