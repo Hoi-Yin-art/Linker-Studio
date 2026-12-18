@@ -1,792 +1,1315 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Linker·Studio | 個人頁面編輯器</title>
+  <title>Linker·Studio — Profile & Audio Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Noto+Sans+TC:wght@300;500;700&family=Playfair+Display:wght@600&family=Roboto:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&family=Playfair+Display:wght@600&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --studio-bg: #ecf0f3;
-      --studio-fg: #4b4b4e;
-      --studio-muted: #96979c;
-      --studio-accent: #d41b8d;
-      --neu-out: -5px -5px 10px #ffffff, 5px 5px 10px #ceced1;
-      --neu-in: inset -3px -3px 7px #ffffff, inset 3px 3px 7px #ceced1;
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", "Noto Sans TC", sans-serif;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: "Roboto", "Noto Sans TC", sans-serif;
-      background: var(--studio-bg);
-      color: var(--studio-fg);
-      min-height: 100vh;
-    }
-
-    /* Top Navbar */
-    nav {
-      width: 100%;
-      padding: 12px 24px;
-      background: var(--studio-bg);
-      box-shadow: 0 4px 12px rgba(206, 206, 209, 0.7);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-    .logo {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--studio-fg);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .logo span { color: var(--studio-accent); }
-    .nav-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-    .nav-btn {
-      border: none;
-      background: var(--studio-bg);
-      color: var(--studio-fg);
-      padding: 8px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: var(--neu-out);
-      transition: 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .nav-btn:hover { box-shadow: var(--neu-in); color: var(--studio-accent); }
-    .nav-btn.primary {
-      background: var(--studio-accent);
-      color: #fff;
-      box-shadow: 0 4px 12px rgba(212, 27, 141, 0.35);
-    }
-    .nav-btn.primary:hover { opacity: 0.92; box-shadow: 0 2px 8px rgba(212, 27, 141, 0.45); color: #fff; }
-
-    /* Workspace Layout */
-    .workspace {
-      max-width: 1320px;
-      margin: 24px auto;
-      padding: 0 20px 40px;
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 28px;
-      align-items: start;
-    }
-
-    /* Editor Panel */
-    .editor-panel {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .panel-card {
-      background: var(--studio-bg);
-      border-radius: 18px;
-      padding: 20px 22px;
-      box-shadow: var(--neu-out);
-    }
-    .panel-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      color: var(--studio-fg);
-    }
-    .panel-title i { color: var(--studio-accent); margin-right: 6px; }
-
-    .field { margin-bottom: 14px; }
-    .field:last-child { margin-bottom: 0; }
-    .field label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--studio-muted);
-      margin-bottom: 6px;
-    }
-    .field input[type="text"],
-    .field input[type="url"],
-    .field textarea {
-      width: 100%;
-      border: none;
-      outline: none;
-      background: var(--studio-bg);
-      box-shadow: var(--neu-in);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      color: var(--studio-fg);
-      font-family: inherit;
-    }
-    .field textarea { resize: vertical; min-height: 76px; line-height: 1.5; }
-
-    /* Shape & Theme Pills */
-    .pill-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .pill-btn {
-      border: none;
-      background: var(--studio-bg);
-      color: var(--studio-fg);
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: var(--neu-out);
-      transition: 0.2s;
-    }
-    .pill-btn.active {
-      box-shadow: var(--neu-in);
-      color: var(--studio-accent);
-    }
-    .row-flex {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .file-label {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: var(--neu-out);
-      color: var(--studio-fg);
-    }
-    .file-label:hover { box-shadow: var(--neu-in); color: var(--studio-accent); }
-
-    /* Link Editor Items */
-    .link-list-editor {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .link-editor-item {
-      background: var(--studio-bg);
-      border-radius: 12px;
-      padding: 12px;
-      box-shadow: var(--neu-in);
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-      align-items: center;
-    }
-    .link-inputs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-    .link-inputs input {
-      border: none;
-      background: rgba(255, 255, 255, 0.7);
-      padding: 7px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      color: var(--studio-fg);
-      outline: none;
-    }
-    .link-inputs .full { grid-column: span 2; }
-    .icon-btn {
-      border: none;
-      background: var(--studio-bg);
-      color: #e74c3c;
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: var(--neu-out);
-    }
-    .icon-btn:hover { box-shadow: var(--neu-in); }
-
-    /* Preview Panel */
-    .preview-panel {
-      position: sticky;
-      top: 84px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-    .preview-stage {
-      width: 100%;
-      max-width: 400px;
-      min-height: 640px;
-      border-radius: 36px;
-      padding: 28px 20px;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 20px 45px rgba(49, 52, 75, 0.25);
-      border: 8px solid #2b2d3c;
-      transition: background 0.3s ease;
-    }
-    #preview-matrix {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      opacity: 0.25;
-      z-index: 0;
-    }
-
-    /* Themes for Preview Stage */
-    .preview-stage[data-theme="yuki"] {
-      background: radial-gradient(circle at top, #3b1936 0%, #111 100%);
-      --p-fg: #ffffff;
-      --p-muted: rgba(255, 255, 255, 0.8);
-      --p-card-bg: rgba(148, 71, 129, 0.26);
-      --p-card-border: rgba(179, 179, 179, 0.35);
-      --p-card-shadow: 0 0 30px rgba(190, 20, 206, 0.28), inset 0 0 15px rgba(233, 15, 179, 0.45);
-      --p-btn-bg: rgba(0, 0, 0, 0.5);
-      --p-btn-border: rgba(255, 255, 255, 0.7);
-      --p-accent: #eeeeee;
-    }
-    .preview-stage[data-theme="neumorphic"] {
       background: #ecf0f3;
-      --p-fg: #31344b;
-      --p-muted: #5a5f7d;
-      --p-card-bg: #ecf0f3;
-      --p-card-border: transparent;
-      --p-card-shadow: -6px -6px 14px #fff, 6px 6px 14px #ceced1;
-      --p-btn-bg: #ecf0f3;
-      --p-btn-border: transparent;
-      --p-accent: var(--studio-accent);
-    }
-    .preview-stage[data-theme="midnight"] {
-      background: linear-gradient(160deg, #0f172a, #1e293b);
-      --p-fg: #f8fafc;
-      --p-muted: #94a3b8;
-      --p-card-bg: rgba(30, 41, 59, 0.85);
-      --p-card-border: rgba(148, 163, 184, 0.25);
-      --p-card-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
-      --p-btn-bg: rgba(15, 23, 42, 0.75);
-      --p-btn-border: rgba(148, 163, 184, 0.35);
-      --p-accent: #38bdf8;
-    }
-    .preview-stage[data-theme="minimal"] {
-      background: #f9fafb;
-      --p-fg: #111827;
-      --p-muted: #4b5563;
-      --p-card-bg: #ffffff;
-      --p-card-border: #e5e7eb;
-      --p-card-shadow: 0 10px 25px rgba(0, 0, 0, 0.06);
-      --p-btn-bg: #f3f4f6;
-      --p-btn-border: #d1d5db;
-      --p-accent: #111827;
-    }
-    .preview-stage[data-theme="sand"] {
-      background: #f5efe6;
-      --p-fg: #3e3529;
-      --p-muted: #6e5f4b;
-      --p-card-bg: #faf6f0;
-      --p-card-border: #e6d8c3;
-      --p-card-shadow: 0 10px 25px rgba(62, 53, 41, 0.08);
-      --p-btn-bg: #efe6d8;
-      --p-btn-border: #d9c7ad;
-      --p-accent: #a66a38;
+      color: #31344b;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    /* Profile Card inside Preview */
-    .p-card {
-      position: relative;
-      z-index: 2;
-      width: 100%;
-      background: var(--p-card-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--p-card-border);
-      border-radius: 14px;
-      padding: 28px 20px;
-      text-align: center;
-      color: var(--p-fg);
-      box-shadow: var(--p-card-shadow);
-      font-family: "Fira Code", "Noto Sans TC", monospace;
-    }
-    .p-avatar-wrap {
-      position: relative;
-      width: 96px;
-      height: 96px;
-      margin: 0 auto 14px;
-    }
-    .p-avatar-ring {
-      position: absolute;
-      inset: -7px;
-      border: 2px dashed var(--p-accent);
-      border-radius: 50%;
-      animation: spin 15s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .p-avatar {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      border: 2px solid rgba(0, 0, 0, 0.5);
-      background: #222;
-      transition: 0.3s;
-    }
-    .shape-circle { border-radius: 50%; }
-    .shape-squircle { border-radius: 26%; }
-    .shape-square { border-radius: 8px; }
-    .shape-pill { border-radius: 40px 40px 14px 14px; }
-    .shape-hex { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%); border: none; }
-
-    .p-name {
-      font-family: "Playfair Display", "Noto Sans TC", serif;
-      font-size: 1.55rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-    .p-handle {
-      font-size: 0.78rem;
-      color: var(--p-muted);
-      margin-bottom: 14px;
-      font-family: "Share Tech Mono", monospace;
-    }
-    .p-bio-box {
-      background: rgba(48, 48, 48, 0.16);
-      border-left: 3px solid var(--p-accent);
-      padding: 8px 12px;
-      margin-bottom: 16px;
-      border-radius: 4px 8px 8px 4px;
-      text-align: left;
-      font-size: 0.82rem;
-      line-height: 1.55;
-      white-space: pre-line;
-      color: var(--p-fg);
-    }
-    .p-audio-title {
-      font-family: "Share Tech Mono", monospace;
-      font-size: 0.85rem;
-      text-align: left;
-      margin: 10px 0 8px;
-      border-left: 4px solid var(--p-accent);
-      padding-left: 8px;
-      letter-spacing: 0.08em;
-    }
-    .p-track {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      margin-bottom: 14px;
-      border-radius: 4px;
-      border: 1px solid rgba(180, 180, 180, 0.45);
-      background: rgba(112, 112, 112, 0.22);
-      font-size: 0.78rem;
-      cursor: pointer;
-    }
-    .p-links {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
-    .p-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 4px;
-      text-decoration: none;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--p-fg);
-      background: var(--p-btn-bg);
-      border: 1px solid var(--p-btn-border);
-      text-align: left;
-      transition: 0.2s;
-    }
-    .p-btn:hover {
-      background: rgba(212, 27, 141, 0.5);
-      border-color: var(--p-accent);
-      transform: scale(1.02);
-    }
-    .p-footer {
-      margin-top: 18px;
-      font-size: 10px;
-      font-family: "Share Tech Mono", monospace;
-      color: var(--p-muted);
-      opacity: 0.75;
+    .neu-nav {
+      background: #ecf0f3;
+      box-shadow: -3px -3px 7px #ffffff, 3px 3px 5px #ceced1;
     }
 
-    @media (max-width: 900px) {
-      .workspace { grid-template-columns: 1fr; }
-      .preview-panel { position: static; }
+    .neu-btn {
+      background: #ecf0f3;
+      color: #31344b;
+      box-shadow: -3px -3px 7px #ffffff, 3px 3px 5px #ceced1;
+      transition: all 0.18s ease;
+    }
+
+    .neu-btn:hover:not(:disabled) {
+      color: #3498db;
+      box-shadow: inset -3px -3px 7px #ffffff, inset 3px 3px 5px #ceced1;
+    }
+
+    .neu-btn-active {
+      color: #3498db !important;
+      box-shadow: inset -3px -3px 7px #ffffff, inset 3px 3px 5px #ceced1 !important;
+    }
+
+    .neu-inset {
+      background: #ecf0f3;
+      box-shadow: inset -3px -3px 7px #ffffff, inset 3px 3px 6px #ceced1;
+    }
+
+    .mobile-switch-btn {
+      min-height: 36px;
+      border-radius: 0.75rem;
+      background: transparent;
+      color: #646b82;
+      transition: color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+
+    .mobile-switch-btn:hover {
+      color: #3498db;
+    }
+
+    .mobile-switch-btn:focus-visible {
+      outline: 2px solid rgba(52, 152, 219, 0.55);
+      outline-offset: 2px;
+    }
+
+    .mobile-switch-btn.active {
+      background: #ecf0f3;
+      color: #3498db;
+      box-shadow: -3px -3px 7px #ffffff, 3px 3px 5px #ceced1;
+    }
+
+    .mobile-switch-btn:active {
+      transform: scale(0.98);
+    }
+
+    .neu-card {
+      background: #ecf0f3;
+      box-shadow: -6px -6px 14px #ffffff, 6px 6px 14px #ceced1;
+    }
+
+    /* Avatar Shapes */
+    .shape-circle { border-radius: 9999px; clip-path: none; }
+    .shape-squircle { border-radius: 26%; clip-path: none; }
+    .shape-square { border-radius: 10px; clip-path: none; }
+    .shape-hexagon {
+      border-radius: 0;
+      clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+    }
+    .shape-diamond {
+      border-radius: 12px;
+      transform: rotate(45deg) scale(0.76);
+      clip-path: none;
+    }
+    .shape-diamond > * {
+      transform: rotate(-45deg) scale(1.28);
+    }
+
+    @keyframes spinRing {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .ring-spin {
+      animation: spinRing 14s linear infinite;
+    }
+
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-show {
+      animation: toastPop 0.22s ease-out forwards;
     }
   </style>
 </head>
-<body>
+<body class="antialiased">
 
-  <nav>
-    <div class="logo"><i class="fas fa-wand-magic-sparkles"></i> Linker<span>·Studio</span></div>
-    <div class="nav-actions">
-      <button class="nav-btn" id="reset-btn"><i class="fas fa-rotate-left"></i> 重設為預設</button>
-      <button class="nav-btn primary" id="export-btn"><i class="fas fa-download"></i> 下載 HTML 頁面</button>
+  <!-- Top Navigation Bar -->
+  <nav class="neu-nav sticky top-0 z-50 w-full">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-2.5 shrink-0">
+        <span class="w-9 h-9 rounded-xl neu-btn flex items-center justify-center text-[#3498db] font-extrabold text-lg">L·</span>
+        <span class="text-lg sm:text-xl font-bold tracking-tight text-[#31344b]">
+          Linker<span class="text-[#3498db]">·</span>Studio
+        </span>
+      </a>
+
+      <!-- Desktop Controls -->
+      <div class="hidden md:flex items-center gap-2">
+        <button data-nav="profile" class="nav-btn neu-btn neu-btn-active px-3.5 py-2 rounded-xl text-sm font-semibold" data-i18n="navProfile">Profile</button>
+        <button data-nav="links" class="nav-btn neu-btn px-3.5 py-2 rounded-xl text-sm font-semibold" data-i18n="navLinks">Links & Audio</button>
+        <button data-nav="themes" class="nav-btn neu-btn px-3.5 py-2 rounded-xl text-sm font-semibold" data-i18n="navThemes">Themes</button>
+        <button id="langToggleBtn" type="button" class="neu-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-[#31344b]">
+          <i class="fa-solid fa-language mr-1 text-[#3498db]"></i><span id="langLabel">繁中 / EN</span>
+        </button>
+        <button id="openExportBtn" type="button" class="neu-btn px-3.5 py-2 rounded-xl text-sm font-semibold text-[#3498db]">
+          <i class="fa-solid fa-arrow-up-from-bracket mr-1"></i><span data-i18n="exportBtn">Export</span>
+        </button>
+      </div>
+
+      <!-- Mobile Menu Button -->
+      <div class="flex md:hidden items-center gap-2">
+        <button id="mobileLangBtn" type="button" class="neu-btn px-2.5 py-2 rounded-xl text-xs font-bold text-[#3498db]">中/EN</button>
+        <button id="mobileMenuBtn" type="button" aria-label="Menu" class="neu-btn p-2.5 rounded-xl text-[#31344b]">
+          <i class="fa-solid fa-bars text-lg"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer -->
+    <div id="mobileMenu" class="hidden md:hidden fixed inset-0 z-50 bg-[#ecf0f3]/98 backdrop-blur-sm flex flex-col pt-20 px-6 gap-3">
+      <button id="closeMobileMenu" type="button" aria-label="Close" class="absolute top-4 right-5 neu-btn p-2.5 rounded-xl text-[#31344b]">
+        <i class="fa-solid fa-xmark text-xl"></i>
+      </button>
+      <button data-nav="profile" class="mobile-nav neu-btn w-full py-3.5 rounded-2xl text-base font-semibold" data-i18n="navProfile">Profile</button>
+      <button data-nav="links" class="mobile-nav neu-btn w-full py-3.5 rounded-2xl text-base font-semibold" data-i18n="navLinks">Links & Audio</button>
+      <button data-nav="themes" class="mobile-nav neu-btn w-full py-3.5 rounded-2xl text-base font-semibold" data-i18n="navThemes">Themes</button>
+      <button id="mobileExportBtn" type="button" class="neu-btn w-full py-3.5 rounded-2xl text-base font-semibold text-[#3498db]" data-i18n="exportBtn">Export</button>
     </div>
   </nav>
 
-  <main class="workspace">
-    <!-- Left: Editor -->
-    <section class="editor-panel">
-      <div class="panel-card">
-        <div class="panel-title"><span><i class="fas fa-user-circle"></i> Profile 個人資料</span></div>
-        <div class="field">
-          <label>頭像網址 / 上傳圖片</label>
-          <div class="row-flex">
-            <input type="text" id="in-avatar" style="flex:1;" placeholder="" />
-            <label class="file-label">
-              <i class="fas fa-upload"></i> 上傳
-              <input type="file" id="in-avatar-file" accept="image/*" hidden />
-            </label>
+  <!-- Mobile Editor / Preview Switcher -->
+  <div class="lg:hidden sticky top-16 z-40 bg-[#ecf0f3]/95 backdrop-blur-sm px-4 py-2 border-b border-slate-300/50">
+    <div class="neu-inset p-1 rounded-2xl grid grid-cols-2 gap-1 max-w-md mx-auto">
+      <button id="mobileShowEditor" type="button" aria-controls="editorColumn" aria-pressed="true" class="mobile-switch-btn active py-2 rounded-xl text-xs font-bold" data-i18n="mobileEditor">Editor</button>
+      <button id="mobileShowPreview" type="button" aria-controls="previewColumn" aria-pressed="false" class="mobile-switch-btn py-2 rounded-xl text-xs font-bold" data-i18n="mobilePreview">Live Preview</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-9">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+      <!-- LEFT COLUMN: Editor -->
+      <div id="editorColumn" class="lg:col-span-7 space-y-6">
+
+        <!-- Sub-tabs & Action Bar -->
+        <div class="neu-card rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap gap-2">
+            <button data-tab="profile" type="button" class="tab-btn neu-btn neu-btn-active px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <i class="fa-regular fa-user"></i><span data-i18n="navProfile">Profile</span>
+            </button>
+            <button data-tab="links" type="button" class="tab-btn neu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-link"></i><span data-i18n="navLinks">Links & Audio</span>
+            </button>
+            <button data-tab="themes" type="button" class="tab-btn neu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-palette"></i><span data-i18n="navThemes">Themes</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 ml-auto">
+            <button id="copyJsonInlineBtn" type="button" class="neu-btn px-3 py-2 rounded-xl text-xs font-semibold text-[#31344b] flex items-center gap-1">
+              <i class="fa-regular fa-copy"></i><span data-i18n="copyJson">Copy JSON</span>
+            </button>
+            <button id="resetBtn" type="button" class="neu-btn px-3 py-2 rounded-xl text-xs font-semibold text-rose-500 flex items-center gap-1">
+              <i class="fa-solid fa-rotate-left"></i><span data-i18n="reset">Reset</span>
+            </button>
           </div>
         </div>
-        <div class="field">
-          <label>Avatar Shape 頭像形狀</label>
-          <div class="pill-group" id="shape-group">
-            <button class="pill-btn active" data-shape="circle">Circle</button>
-            <button class="pill-btn" data-shape="squircle">Squircle</button>
-            <button class="pill-btn" data-shape="square">Square</button>
-            <button class="pill-btn" data-shape="pill">Pill</button>
-            <button class="pill-btn" data-shape="hex">Hexagon</button>
+
+        <!-- TAB 1: PROFILE -->
+        <section id="tab-profile" class="editor-panel neu-card rounded-3xl p-5 sm:p-7 space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-[#31344b]" data-i18n="profileTitle">Profile & Identity</h2>
+              <p class="text-xs text-[#646b82]" data-i18n="profileDesc">Edit avatar, shape, rotating ring, display name, handle, and bio lines.</p>
+            </div>
+            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full neu-inset text-[#3498db]" data-i18n="savedBadge">Saved</span>
           </div>
-          <label style="margin-top:10px; justify-content:flex-start; gap:8px; cursor:pointer;">
-            <input type="checkbox" id="in-ring" checked /> 顯示旋轉虛線外框 (avatar-ring)
-          </label>
-        </div>
-        <div class="field">
-          <label>Display Name 顯示名稱</label>
-          <input type="text" id="in-name" />
-        </div>
-        <div class="field">
-          <label>Handle 帳號標籤</label>
-          <input type="text" id="in-handle" />
-        </div>
-        <div class="field">
-          <label>Bio 自我介紹 <span id="bio-count">0/160</span></label>
-          <textarea id="in-bio" maxlength="160"></textarea>
-        </div>
-      </div>
 
-      <div class="panel-card">
-        <div class="panel-title"><span><i class="fas fa-palette"></i> Theme 主題風格</span></div>
-        <div class="pill-group" id="theme-group">
-          <button class="pill-btn active" data-theme="cyber glass">Cyber Glass</button>
-          <button class="pill-btn" data-theme="neumorphic">Neumorphic</button>
-          <button class="pill-btn" data-theme="midnight">Midnight Dark</button>
-          <button class="pill-btn" data-theme="minimal">Minimal White</button>
-          <button class="pill-btn" data-theme="sand">Warm Sand</button>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-title">
-          <span><i class="fas fa-music"></i> Audio Log 音樂卡片</span>
-          <label style="font-size:12px; font-weight:500; cursor:pointer;">
-            <input type="checkbox" id="in-audio-show" checked /> 顯示
-          </label>
-        </div>
-        <div class="field">
-          <label>顯示歌名</label>
-          <input type="text" id="in-audio-title" />
-        </div>
-        <div class="field">
-          <label>音訊檔名 / URL</label>
-          <input type="text" id="in-audio-src" />
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <div class="panel-title">
-          <span><i class="fas fa-link"></i> Links 社群連結</span>
-          <button class="nav-btn" id="add-link-btn" style="padding:5px 10px; font-size:12px;"><i class="fas fa-plus"></i> 新增連結</button>
-        </div>
-        <div class="link-list-editor" id="link-editor-list"></div>
-      </div>
-    </section>
-
-    <!-- Right: Live Preview -->
-    <aside class="preview-panel">
-      <div class="preview-stage" id="preview-stage" data-theme="yuki">
-        <canvas id="preview-matrix"></canvas>
-        <div class="p-card">
-          <div class="p-avatar-wrap">
-            <div class="p-avatar-ring" id="pv-ring"></div>
-            <img id="pv-avatar" class="p-avatar shape-circle" src="" alt="Avatar" />
+          <!-- Avatar Source -->
+          <div class="space-y-3">
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="avatarLabel">Avatar Image</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="neu-btn cursor-pointer px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2">
+                <i class="fa-regular fa-image text-[#3498db]"></i>
+                <span data-i18n="uploadPhoto">Upload Photo</span>
+                <input id="avatarFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+              <button id="useYukiAvatarBtn" type="button" class="neu-btn px-3.5 py-2.5 rounded-xl text-xs font-semibold text-pink-600">
+                🐰 YukiMiss Preset
+              </button>
+            </div>
+            <input id="avatarUrlInput" type="text" placeholder="Image path or URL (e.g. https://...)"
+              class="w-full neu-inset rounded-xl px-4 py-2.5 text-sm text-[#31344b] focus:outline-none focus:ring-2 focus:ring-[#3498db]/40" />
           </div>
-          <h1 class="p-name" id="pv-name"></h1>
-          <div class="p-handle" id="pv-handle"></div>
-          <div class="p-bio-box" id="pv-bio"></div>
 
-          <div id="pv-audio-section">
-            <div class="p-audio-title"><i class="fas fa-terminal"></i> CORE_AUDIO_LOG</div>
-            <div class="p-track">
-              <span id="pv-audio-title"></span>
-              <i class="fas fa-play"></i>
+          <!-- Avatar Shape & Rotating Ring -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="shapeLabel">Avatar Shape</label>
+              <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#31344b]">
+                <input id="rotatingRingToggle" type="checkbox" class="accent-[#3498db] w-4 h-4 rounded" checked />
+                <span data-i18n="rotatingRingLabel">Rotating Ring</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2.5">
+              <button data-shape="circle" type="button" class="shape-btn neu-btn neu-btn-active py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full border-2 border-[#3498db]"></span>
+                <span data-i18n="shapeCircle">Circle</span>
+              </button>
+              <button data-shape="squircle" type="button" class="shape-btn neu-btn py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1.5">
+                <span class="w-5 h-5 rounded-lg border-2 border-[#3498db]"></span>
+                <span data-i18n="shapeSquircle">Squircle</span>
+              </button>
+              <button data-shape="square" type="button" class="shape-btn neu-btn py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1.5">
+                <span class="w-5 h-5 rounded-sm border-2 border-[#3498db]"></span>
+                <span data-i18n="shapeSquare">Square</span>
+              </button>
+              <button data-shape="hexagon" type="button" class="shape-btn neu-btn py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1.5">
+                <span class="w-5 h-5 bg-[#3498db]/30 border border-[#3498db]" style="clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);"></span>
+                <span data-i18n="shapeHexagon">Hexagon</span>
+              </button>
+              <button data-shape="diamond" type="button" class="shape-btn neu-btn py-2.5 px-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1.5">
+                <span class="w-4 h-4 rotate-45 border-2 border-[#3498db]"></span>
+                <span data-i18n="shapeDiamond">Diamond</span>
+              </button>
             </div>
           </div>
 
-          <div class="p-links" id="pv-links"></div>
-          <div class="p-footer">SYS.STATUS: ONLINE // © 2026 Hoi-Yin art</div>
+          <!-- Display Name & Handle -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <label for="displayNameInput" class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="displayNameLabel">Display Name</label>
+              <input id="displayNameInput" type="text" maxlength="50"
+                class="w-full neu-inset rounded-xl px-4 py-2.5 text-sm font-medium text-[#31344b] focus:outline-none focus:ring-2 focus:ring-[#3498db]/40" />
+            </div>
+            <div class="space-y-1.5">
+              <label for="handleInput" class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="handleLabel">Handle</label>
+              <input id="handleInput" type="text" maxlength="40"
+                class="w-full neu-inset rounded-xl px-4 py-2.5 text-sm font-medium text-[#31344b] focus:outline-none focus:ring-2 focus:ring-[#3498db]/40" />
+            </div>
+          </div>
+
+          <!-- Bio Lines -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="bioLinesLabel">Bio Lines</label>
+              <button id="addBioLineBtn" type="button" class="neu-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-[#3498db]">
+                + <span data-i18n="addBioLine">Add Line</span>
+              </button>
+            </div>
+            <div id="bioLinesContainer" class="space-y-2"></div>
+          </div>
+        </section>
+
+        <!-- TAB 2: LINKS & AUDIO -->
+        <section id="tab-links" class="editor-panel hidden neu-card rounded-3xl p-5 sm:p-7 space-y-6">
+          <!-- Audio Editor -->
+          <div class="space-y-3 pb-5 border-b border-slate-300/60">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold text-[#31344b]" data-i18n="audioEditorTitle">Audio Track</h2>
+              <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                <input id="audioEnabledToggle" type="checkbox" class="accent-[#3498db] w-4 h-4" checked />
+                <span data-i18n="enableAudio">Enable Player</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="audioTitleInput" type="text" placeholder="Track Title"
+                class="neu-inset rounded-xl px-3.5 py-2 text-sm text-[#31344b] focus:outline-none" />
+              <input id="audioArtistInput" type="text" placeholder="Artist / Subtitle"
+                class="neu-inset rounded-xl px-3.5 py-2 text-sm text-[#31344b] focus:outline-none" />
+            </div>
+            <input id="audioSrcInput" type="text" placeholder="Audio file path or URL (e.g. https://.../track.mp3)"
+              class="w-full neu-inset rounded-xl px-3.5 py-2 text-sm text-[#31344b] focus:outline-none" />
+          </div>
+
+          <!-- Links Editor -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-bold text-[#31344b]" data-i18n="linksManagerTitle">Links</h3>
+                <p class="text-xs text-[#646b82]" data-i18n="linksManagerDesc">Add, edit, reorder, toggle visibility, or remove links.</p>
+              </div>
+              <button id="addLinkBtn" type="button" class="neu-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-[#3498db] flex items-center gap-1.5">
+                <i class="fa-solid fa-plus"></i><span data-i18n="addLink">Add Link</span>
+              </button>
+            </div>
+            <div id="linksEditorList" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- TAB 3: THEMES -->
+        <section id="tab-themes" class="editor-panel hidden neu-card rounded-3xl p-5 sm:p-7 space-y-6">
+          <div>
+            <h2 class="text-lg font-bold text-[#31344b]" data-i18n="themeStudioTitle">Theme & Effects</h2>
+            <p class="text-xs text-[#646b82]" data-i18n="themeStudioDesc">Choose a theme preset, accent color, and Matrix digital rain effect.</p>
+          </div>
+
+          <!-- Theme Presets -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button data-theme="cyberCarrotPink" type="button" class="theme-btn neu-btn neu-btn-active p-3.5 rounded-2xl text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl shrink-0 bg-gradient-to-br from-pink-500 via-fuchsia-600 to-purple-900 border border-pink-300/50"></span>
+              <div>
+                <div class="text-xs font-bold" data-i18n="themeCyberCarrotPink">Cyber Carrot Pink</div>
+                <div class="text-[11px] opacity-70">Neon Pink · Cyber</div>
+              </div>
+            </button>
+
+            <button data-theme="neumorphicSoft" type="button" class="theme-btn neu-btn p-3.5 rounded-2xl text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl shrink-0 bg-[#ecf0f3] shadow-inner border border-white flex items-center justify-center text-[#3498db] font-bold">N</span>
+              <div>
+                <div class="text-xs font-bold" data-i18n="themeNeumorphicSoft">Neumorphic Soft</div>
+                <div class="text-[11px] opacity-70">Soft Clay · Light</div>
+              </div>
+            </button>
+
+            <button data-theme="midnightMint" type="button" class="theme-btn neu-btn p-3.5 rounded-2xl text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl shrink-0 bg-slate-950 border border-emerald-400/50 flex items-center justify-center text-emerald-400 font-bold">M</span>
+              <div>
+                <div class="text-xs font-bold" data-i18n="themeMidnightMint">Midnight Mint</div>
+                <div class="text-[11px] opacity-70">Dark Slate · Mint</div>
+              </div>
+            </button>
+
+            <button data-theme="warmSunset" type="button" class="theme-btn neu-btn p-3.5 rounded-2xl text-left flex items-center gap-3">
+              <span class="w-11 h-11 rounded-xl shrink-0 bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500"></span>
+              <div>
+                <div class="text-xs font-bold" data-i18n="themeWarmSunset">Warm Sunset</div>
+                <div class="text-[11px] opacity-70">Amber · Coral</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Accent Color & Matrix Toggle -->
+          <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+            <div class="space-y-2">
+              <label class="block text-xs font-bold uppercase tracking-wider text-[#646b82]" data-i18n="accentLabel">Accent Color</label>
+              <div class="flex items-center gap-2.5">
+                <button data-accent="#ff4da6" type="button" class="swatch-btn w-8 h-8 rounded-full bg-[#ff4da6] ring-2 ring-offset-2 ring-[#ff4da6]"></button>
+                <button data-accent="#3498db" type="button" class="swatch-btn w-8 h-8 rounded-full bg-[#3498db]"></button>
+                <button data-accent="#10b981" type="button" class="swatch-btn w-8 h-8 rounded-full bg-[#10b981]"></button>
+                <button data-accent="#f97316" type="button" class="swatch-btn w-8 h-8 rounded-full bg-[#f97316]"></button>
+                <input id="customAccentPicker" type="color" value="#ff4da6" class="w-8 h-8 rounded-full cursor-pointer border-0 bg-transparent" />
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer neu-inset px-4 py-2.5 rounded-2xl text-xs font-bold text-[#31344b]">
+              <input id="matrixToggle" type="checkbox" class="accent-[#3498db] w-4 h-4" checked />
+              <i class="fa-solid fa-code text-[#3498db]"></i>
+              <span data-i18n="matrixLabel">Matrix Rain</span>
+            </label>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Live Mobile / Card Preview -->
+      <div id="previewColumn" class="lg:col-span-5 hidden lg:block lg:sticky lg:top-24">
+        <div class="flex flex-col items-center gap-4">
+          <div class="neu-inset p-1 rounded-2xl flex items-center gap-1">
+            <button id="modeMobileBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#ecf0f3] shadow text-[#3498db]" data-i18n="mobileFrame">Mobile</button>
+            <button id="modeCardBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#646b82]" data-i18n="cleanCard">Card</button>
+          </div>
+
+          <div id="frameOuter" class="w-full max-w-[370px] mx-auto transition-all duration-300 rounded-[42px] p-3 bg-[#e2e7ec] shadow-[12px_12px_28px_#c7cbd0,-10px_-10px_24px_#ffffff] border-4 border-white/70">
+            <div id="phoneTopBar" class="w-24 h-4 bg-[#31344b]/85 rounded-b-xl mx-auto mb-2"></div>
+
+            <!-- Live Canvas -->
+            <div id="liveCanvas" class="relative rounded-[28px] min-h-[560px] p-6 flex flex-col items-center overflow-hidden transition-all duration-300">
+              <!-- Matrix Rain Canvas inside Preview -->
+              <canvas id="previewMatrixCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0 opacity-30"></canvas>
+
+              <!-- Content Layer -->
+              <div class="relative z-10 w-full flex flex-col items-center">
+                <!-- Avatar + Rotating Ring -->
+                <div class="relative w-24 h-24 mb-4 flex items-center justify-center">
+                  <div id="previewRing" class="ring-spin absolute -inset-2 rounded-full border-2 border-dashed pointer-events-none"></div>
+                  <div id="previewAvatarBox" class="w-24 h-24 shape-circle overflow-hidden flex items-center justify-center bg-pink-500 text-white font-bold text-2xl shadow-lg">
+                    <img id="previewAvatarImg" src="images.jpeg" alt="Avatar" class="w-full h-full object-cover" />
+                    <span id="previewAvatarFallback" class="hidden">🐰</span>
+                  </div>
+                </div>
+
+                <!-- Display Name & Handle -->
+                <h1 id="previewDisplayName" class="text-xl font-bold text-center tracking-tight" style="font-family: 'Playfair Display', 'Noto Sans TC', serif;"></h1>
+                <p id="previewHandle" class="text-xs font-mono font-semibold mt-0.5 opacity-90"></p>
+
+                <!-- Bio Lines -->
+                <div id="previewBioList" class="w-full mt-4 space-y-2 text-left"></div>
+
+                <!-- Audio Player Widget -->
+                <div id="previewAudioBox" class="w-full mt-5 p-3 rounded-2xl border backdrop-blur-md space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div id="previewTrackTitle" class="text-xs font-bold truncate"></div>
+                      <div id="previewTrackArtist" class="text-[11px] opacity-75 truncate"></div>
+                    </div>
+                    <button id="previewPlayBtn" type="button" class="w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 shadow">
+                      <i id="previewPlayIcon" class="fa-solid fa-play text-xs"></i>
+                    </button>
+                  </div>
+                  <div class="flex items-center gap-2 text-[10px] font-mono opacity-80">
+                    <span id="previewTimeCur">00:00</span>
+                    <div id="previewProgressTrack" class="flex-1 h-1.5 rounded-full bg-black/20 overflow-hidden cursor-pointer">
+                      <div id="previewProgressFill" class="h-full w-0 transition-all duration-100"></div>
+                    </div>
+                    <span id="previewTimeTot">00:00</span>
+                  </div>
+                </div>
+
+                <!-- Links -->
+                <div id="previewLinksList" class="w-full mt-5 space-y-2.5"></div>
+
+                <p class="mt-6 text-[10px] font-mono opacity-60">Linker·Studio</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </aside>
+
+    </div>
   </main>
 
+  <!-- Hidden Audio Element -->
+  <audio id="studioAudio" preload="metadata"></audio>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="neu-card rounded-3xl max-w-md w-full p-6 space-y-4 relative">
+      <button id="closeExportModal" type="button" class="absolute top-4 right-4 neu-btn p-2 rounded-xl text-[#31344b]">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <h3 class="text-lg font-bold text-[#31344b]" data-i18n="exportModalTitle">Export Profile</h3>
+      <p class="text-xs text-[#646b82]" data-i18n="exportModalDesc">Download a standalone HTML page or copy your JSON configuration.</p>
+      <div class="space-y-3 pt-1">
+        <button id="downloadHtmlBtn" type="button" class="w-full neu-btn py-3 px-4 rounded-2xl text-sm font-bold text-[#3498db] flex items-center justify-center gap-2">
+          <i class="fa-solid fa-download"></i><span data-i18n="downloadHtml">Download Standalone HTML</span>
+        </button>
+        <button id="copyJsonModalBtn" type="button" class="w-full neu-btn py-3 px-4 rounded-2xl text-sm font-bold text-[#31344b] flex items-center justify-center gap-2">
+          <i class="fa-regular fa-copy"></i><span data-i18n="copyJson">Copy JSON</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-2xl bg-[#31344b] text-white text-xs sm:text-sm font-semibold shadow-xl"></div>
+
   <script>
-    const DEFAULT_DATA = {
-      name: '',
-      handle: '',
-      bio: '',
-      avatar: '',
-      shape: 'circle',
-      showRing: true,
-      theme: 'yuki',
-      showAudio: true,
-      audioTitle: '',
-      audioSrc: '',
+    const STORAGE_KEY = 'linker_studio_yukimiss_v1';
+
+    const I18N = {
+      'zh-Hant': {
+        navProfile: '個人檔案',
+        navLinks: '連結與音樂',
+        navThemes: '主題特效',
+        exportBtn: '匯出',
+        mobileEditor: '編輯器',
+        mobilePreview: '即時預覽',
+        copyJson: '複製 JSON',
+        reset: '重設',
+        profileTitle: '個人檔案與頭像',
+        profileDesc: '自訂頭像、形狀、旋轉光環、顯示名稱、帳號與簡介行數。',
+        savedBadge: '已自動儲存',
+        avatarLabel: '頭像圖片',
+        uploadPhoto: '上傳圖片',
+        shapeLabel: '頭像形狀',
+        rotatingRingLabel: '旋轉外環',
+        shapeCircle: '圓形',
+        shapeSquircle: '超橢圓',
+        shapeSquare: '方形',
+        shapeHexagon: '六角形',
+        shapeDiamond: '菱形',
+        displayNameLabel: '顯示名稱',
+        handleLabel: '帳號 Handle',
+        bioLinesLabel: '簡介內容',
+        addBioLine: '新增一行',
+        audioEditorTitle: '背景音樂設定',
+        enableAudio: '啟用播放器',
+        linksManagerTitle: '連結管理',
+        linksManagerDesc: '新增、編輯、排序、切換顯示或刪除連結。',
+        addLink: '新增連結',
+        themeStudioTitle: '主題與視覺特效',
+        themeStudioDesc: '選擇主題預設、強調色與數位雨特效。',
+        themeCyberCarrotPink: '賽博胡蘿蔔粉',
+        themeNeumorphicSoft: '柔和擬態風',
+        themeMidnightMint: '午夜薄荷暗黑',
+        themeWarmSunset: '暖陽夕暮漸層',
+        accentLabel: '強調色',
+        matrixLabel: '數位雨特效',
+        mobileFrame: '手機框',
+        cleanCard: '卡片',
+        exportModalTitle: '匯出個人頁面',
+        exportModalDesc: '下載獨立 HTML 網頁檔案或複製 JSON 設定。',
+        downloadHtml: '下載獨立 HTML 檔案',
+        toastCopied: '已複製 JSON 設定！',
+        toastReset: '已重設為 YukiMiss 預設資料',
+        toastDownloaded: '已下載獨立 HTML 檔案！'
+      },
+      'en': {
+        navProfile: 'Profile',
+        navLinks: 'Links & Audio',
+        navThemes: 'Themes',
+        exportBtn: 'Export',
+        mobileEditor: 'Editor',
+        mobilePreview: 'Live Preview',
+        copyJson: 'Copy JSON',
+        reset: 'Reset',
+        profileTitle: 'Profile & Identity',
+        profileDesc: 'Edit avatar, shape, rotating ring, display name, handle, and bio lines.',
+        savedBadge: 'Auto-saved',
+        avatarLabel: 'Avatar Image',
+        uploadPhoto: 'Upload Photo',
+        shapeLabel: 'Avatar Shape',
+        rotatingRingLabel: 'Rotating Ring',
+        shapeCircle: 'Circle',
+        shapeSquircle: 'Squircle',
+        shapeSquare: 'Square',
+        shapeHexagon: 'Hexagon',
+        shapeDiamond: 'Diamond',
+        displayNameLabel: 'Display Name',
+        handleLabel: 'Handle',
+        bioLinesLabel: 'Bio Lines',
+        addBioLine: 'Add Line',
+        audioEditorTitle: 'Audio Track',
+        enableAudio: 'Enable Player',
+        linksManagerTitle: 'Links',
+        linksManagerDesc: 'Add, edit, reorder, toggle visibility, or remove links.',
+        addLink: 'Add Link',
+        themeStudioTitle: 'Theme & Effects',
+        themeStudioDesc: 'Choose a theme preset, accent color, and Matrix digital rain effect.',
+        themeCyberCarrotPink: 'Cyber Carrot Pink',
+        themeNeumorphicSoft: 'Neumorphic Soft',
+        themeMidnightMint: 'Midnight Mint',
+        themeWarmSunset: 'Warm Sunset',
+        accentLabel: 'Accent Color',
+        matrixLabel: 'Matrix Rain',
+        mobileFrame: 'Mobile',
+        cleanCard: 'Card',
+        exportModalTitle: 'Export Profile',
+        exportModalDesc: 'Download a standalone HTML page or copy your JSON configuration.',
+        downloadHtml: 'Download Standalone HTML',
+        toastCopied: 'JSON copied to clipboard!',
+        toastReset: 'Reset to YukiMiss defaults',
+        toastDownloaded: 'Standalone HTML downloaded!'
+      }
+    };
+
+    const DEFAULT_STATE = {
+      lang: 'zh-Hant',
+      displayName: 'YukiMiss 🐰',
+      handle: '@yukimiss.studio',
+      avatarSrc: 'images.jpeg',
+      avatarShape: 'circle',
+      rotatingRing: true,
+      bioLines: [
+        '🐰 粉紅胡蘿蔔系創作者 · 喜歡音樂與互動設計',
+        '✨ 歡迎來到我的 Linker·Studio 個人空間'
+      ],
+      theme: 'cyberCarrotPink',
+      accentColor: '#ff4da6',
+      matrixRain: true,
+      audio: {
+        enabled: true,
+        title: 'Midnight Carrot Beats',
+        artist: 'YukiMiss Audio',
+        src: ''
+      },
       links: [
-        
+        { id: '1', label: 'YouTube Channel', url: 'https://youtube.com', icon: 'fa-brands fa-youtube', visible: true },
+        { id: '2', label: 'GitHub & Projects', url: 'https://github.com', icon: 'fa-brands fa-github', visible: true },
+        { id: '3', label: 'Discord Community', url: 'https://discord.com', icon: 'fa-brands fa-discord', visible: true }
       ]
     };
 
-    const STORAGE_KEY = 'linker_studio_yuki_v1';
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || structuredClone(DEFAULT_DATA);
-
-    const els = {
-      inAvatar: document.getElementById('in-avatar'),
-      inAvatarFile: document.getElementById('in-avatar-file'),
-      inName: document.getElementById('in-name'),
-      inHandle: document.getElementById('in-handle'),
-      inBio: document.getElementById('in-bio'),
-      bioCount: document.getElementById('bio-count'),
-      inRing: document.getElementById('in-ring'),
-      inAudioShow: document.getElementById('in-audio-show'),
-      inAudioTitle: document.getElementById('in-audio-title'),
-      inAudioSrc: document.getElementById('in-audio-src'),
-      linkEditorList: document.getElementById('link-editor-list'),
-      pvStage: document.getElementById('preview-stage'),
-      pvAvatar: document.getElementById('pv-avatar'),
-      pvRing: document.getElementById('pv-ring'),
-      pvName: document.getElementById('pv-name'),
-      pvHandle: document.getElementById('pv-handle'),
-      pvBio: document.getElementById('pv-bio'),
-      pvAudioSection: document.getElementById('pv-audio-section'),
-      pvAudioTitle: document.getElementById('pv-audio-title'),
-      pvLinks: document.getElementById('pv-links')
+    const THEME_PRESETS = {
+      cyberCarrotPink: {
+        bg: "linear-gradient(rgba(20, 8, 28, 0.58), rgba(45, 10, 42, 0.68)), url('14.png') center/cover no-repeat",
+        text: '#ffffff',
+        bioBg: 'rgba(148, 71, 129, 0.34)',
+        bioBorder: 'rgba(255, 145, 205, 0.55)',
+        linkBg: 'rgba(0, 0, 0, 0.52)',
+        linkText: '#ffffff',
+        linkBorder: 'rgba(255, 255, 255, 0.55)',
+        playerBg: 'rgba(148, 71, 129, 0.36)',
+        matrixColor: '#ff77c2'
+      },
+      neumorphicSoft: {
+        bg: '#ecf0f3',
+        text: '#31344b',
+        bioBg: 'rgba(255, 255, 255, 0.65)',
+        bioBorder: 'rgba(49, 52, 75, 0.14)',
+        linkBg: '#ecf0f3',
+        linkText: '#31344b',
+        linkBorder: 'rgba(255, 255, 255, 0.8)',
+        playerBg: 'rgba(255, 255, 255, 0.72)',
+        matrixColor: '#3498db'
+      },
+      midnightMint: {
+        bg: 'linear-gradient(160deg, #06131a 0%, #0b2229 100%)',
+        text: '#ecfdf5',
+        bioBg: 'rgba(16, 185, 129, 0.12)',
+        bioBorder: 'rgba(52, 211, 153, 0.35)',
+        linkBg: 'rgba(15, 23, 42, 0.85)',
+        linkText: '#ecfdf5',
+        linkBorder: 'rgba(52, 211, 153, 0.35)',
+        playerBg: 'rgba(15, 23, 42, 0.8)',
+        matrixColor: '#34d399'
+      },
+      warmSunset: {
+        bg: 'linear-gradient(145deg, #ff9a76 0%, #ff6a88 55%, #6b4e71 100%)',
+        text: '#ffffff',
+        bioBg: 'rgba(255, 255, 255, 0.22)',
+        bioBorder: 'rgba(255, 255, 255, 0.45)',
+        linkBg: 'rgba(255, 255, 255, 0.24)',
+        linkText: '#ffffff',
+        linkBorder: 'rgba(255, 255, 255, 0.45)',
+        playerBg: 'rgba(255, 255, 255, 0.25)',
+        matrixColor: '#fff3b0'
+      }
     };
 
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    let state = loadState();
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          bioLines: Array.isArray(parsed.bioLines) && parsed.bioLines.length ? parsed.bioLines : structuredClone(DEFAULT_STATE.bioLines),
+          audio: { ...DEFAULT_STATE.audio, ...(parsed.audio || {}) },
+          links: Array.isArray(parsed.links) ? parsed.links : structuredClone(DEFAULT_STATE.links)
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
     }
 
-    function renderEditorInputs() {
-      els.inAvatar.value = state.avatar;
-      els.inName.value = state.name;
-      els.inHandle.value = state.handle;
-      els.inBio.value = state.bio;
-      els.bioCount.textContent = `${state.bio.length}/160`;
-      els.inRing.checked = state.showRing;
-      els.inAudioShow.checked = state.showAudio;
-      els.inAudioTitle.value = state.audioTitle;
-      els.inAudioSrc.value = state.audioSrc;
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
 
-      document.querySelectorAll('#shape-group .pill-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.shape === state.shape);
-      });
-      document.querySelectorAll('#theme-group .pill-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.theme === state.theme);
-      });
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-show');
+      void el.offsetWidth;
+      el.classList.add('toast-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
 
-      els.linkEditorList.innerHTML = '';
-      state.links.forEach((link, idx) => {
-        const div = document.createElement('div');
-        div.className = 'link-editor-item';
-        div.innerHTML = `
-          <div class="link-inputs">
-            <input type="text" class="full" data-idx="${idx}" data-field="label" value="${link.label.replace(/"/g, '&quot;')}" placeholder="顯示文字" />
-            <input type="text" data-idx="${idx}" data-field="icon" value="${link.icon}" placeholder="FA Icon (例: fab fa-discord)" />
-            <input type="url" data-idx="${idx}" data-field="url" value="${link.url}" placeholder="https://..." />
-          </div>
-          <button class="icon-btn" data-del="${idx}" title="刪除"><i class="fas fa-trash"></i></button>
-        `;
-        els.linkEditorList.appendChild(div);
-      });
+    function formatTime(sec) {
+      if (!Number.isFinite(sec) || sec < 0) return '00:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
 
-      els.linkEditorList.querySelectorAll('input').forEach(inp => {
-        inp.addEventListener('input', e => {
-          const i = e.target.dataset.idx;
-          const f = e.target.dataset.field;
-          state.links[i][f] = e.target.value;
-          save(); renderPreview();
+    function setActiveTab(tabName) {
+      document.querySelectorAll('.editor-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn, .nav-btn, .mobile-nav').forEach(btn => {
+        const match = btn.dataset.tab === tabName || btn.dataset.nav === tabName;
+        btn.classList.toggle('neu-btn-active', match);
+      });
+    }
+
+    function applyI18n() {
+      const dict = I18N[state.lang] || I18N['zh-Hant'];
+      document.documentElement.lang = state.lang;
+      document.getElementById('langLabel').textContent = state.lang === 'zh-Hant' ? '繁中 / EN' : 'EN / 繁中';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+    }
+
+    function renderBioEditor() {
+      const container = document.getElementById('bioLinesContainer');
+      container.innerHTML = '';
+      state.bioLines.forEach((line, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = line;
+        input.className = 'flex-1 neu-inset rounded-xl px-3.5 py-2 text-sm text-[#31344b] focus:outline-none';
+        input.addEventListener('input', e => {
+          state.bioLines[idx] = e.target.value;
+          saveState();
+          renderPreview();
         });
-      });
-      els.linkEditorList.querySelectorAll('[data-del]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.links.splice(Number(btn.dataset.del), 1);
-          save(); renderEditorInputs(); renderPreview();
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'neu-btn p-2.5 rounded-xl text-xs text-rose-500';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.addEventListener('click', () => {
+          if (state.bioLines.length <= 1) return;
+          state.bioLines.splice(idx, 1);
+          saveState();
+          renderBioEditor();
+          renderPreview();
         });
+
+        row.append(input, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function renderLinksEditor() {
+      const list = document.getElementById('linksEditorList');
+      list.innerHTML = '';
+
+      state.links.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'neu-inset rounded-2xl p-3.5 space-y-2.5';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2';
+
+        const iconInput = document.createElement('input');
+        iconInput.type = 'text';
+        iconInput.value = item.icon || 'fa-solid fa-link';
+        iconInput.placeholder = 'fa-brands fa-youtube';
+        iconInput.className = 'w-44 neu-btn rounded-xl px-3 py-1.5 text-xs font-mono';
+        iconInput.addEventListener('input', e => {
+          item.icon = e.target.value;
+          saveState();
+          renderPreview();
+        });
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1.5';
+
+        const upBtn = document.createElement('button');
+        upBtn.type = 'button';
+        upBtn.className = 'neu-btn px-2.5 py-1.5 rounded-lg text-xs';
+        upBtn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener('click', () => {
+          [state.links[idx - 1], state.links[idx]] = [state.links[idx], state.links[idx - 1]];
+          saveState();
+          renderLinksEditor();
+          renderPreview();
+        });
+
+        const downBtn = document.createElement('button');
+        downBtn.type = 'button';
+        downBtn.className = 'neu-btn px-2.5 py-1.5 rounded-lg text-xs';
+        downBtn.innerHTML = '<i class="fa-solid fa-arrow-down"></i>';
+        downBtn.disabled = idx === state.links.length - 1;
+        downBtn.addEventListener('click', () => {
+          [state.links[idx + 1], state.links[idx]] = [state.links[idx], state.links[idx + 1]];
+          saveState();
+          renderLinksEditor();
+          renderPreview();
+        });
+
+        const visBtn = document.createElement('button');
+        visBtn.type = 'button';
+        visBtn.className = `neu-btn px-2.5 py-1.5 rounded-lg text-xs ${item.visible ? 'text-emerald-600' : 'text-slate-400'}`;
+        visBtn.innerHTML = `<i class="fa-solid ${item.visible ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+        visBtn.addEventListener('click', () => {
+          item.visible = !item.visible;
+          saveState();
+          renderLinksEditor();
+          renderPreview();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'neu-btn px-2.5 py-1.5 rounded-lg text-xs text-rose-500';
+        delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+        delBtn.addEventListener('click', () => {
+          state.links.splice(idx, 1);
+          saveState();
+          renderLinksEditor();
+          renderPreview();
+        });
+
+        actions.append(upBtn, downBtn, visBtn, delBtn);
+        topRow.append(iconInput, actions);
+
+        const fieldsRow = document.createElement('div');
+        fieldsRow.className = 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+
+        const labelInput = document.createElement('input');
+        labelInput.type = 'text';
+        labelInput.value = item.label || '';
+        labelInput.placeholder = 'Link Title';
+        labelInput.className = 'neu-btn rounded-xl px-3 py-2 text-xs font-semibold';
+        labelInput.addEventListener('input', e => {
+          item.label = e.target.value;
+          saveState();
+          renderPreview();
+        });
+
+        const urlInput = document.createElement('input');
+        urlInput.type = 'url';
+        urlInput.value = item.url || '';
+        urlInput.placeholder = 'https://...';
+        urlInput.className = 'neu-btn rounded-xl px-3 py-2 text-xs';
+        urlInput.addEventListener('input', e => {
+          item.url = e.target.value;
+          saveState();
+          renderPreview();
+        });
+
+        fieldsRow.append(labelInput, urlInput);
+        card.append(topRow, fieldsRow);
+        list.appendChild(card);
       });
     }
 
     function renderPreview() {
-      els.pvStage.dataset.theme = state.theme;
-      els.pvAvatar.src = state.avatar || 'https://placehold.co/120x120/222/fff?text=Yuki';
-      els.pvAvatar.className = `p-avatar shape-${state.shape}`;
-      els.pvRing.style.display = state.showRing ? 'block' : 'none';
-      els.pvRing.style.borderRadius = state.shape === 'circle' ? '50%' : (state.shape === 'square' ? '12px' : '28%');
-      els.pvName.textContent = state.name;
-      els.pvHandle.textContent = state.handle;
-      els.pvBio.textContent = state.bio;
-      els.pvAudioSection.style.display = state.showAudio ? 'block' : 'none';
-      els.pvAudioTitle.textContent = state.audioTitle;
+      const preset = THEME_PRESETS[state.theme] || THEME_PRESETS.cyberCarrotPink;
+      const canvas = document.getElementById('liveCanvas');
+      canvas.style.background = preset.bg;
+      canvas.style.color = preset.text;
 
-      els.pvLinks.innerHTML = state.links.map(l => `
-        <a class="p-btn" href="${l.url}" target="_blank" rel="noopener noreferrer">
-          <i class="${l.icon || 'fas fa-link'}"></i>
-          <span>${l.label}</span>
-        </a>
-      `).join('');
+      // Avatar & Ring
+      const img = document.getElementById('previewAvatarImg');
+      const fallback = document.getElementById('previewAvatarFallback');
+      img.style.display = 'block';
+      fallback.classList.add('hidden');
+      img.src = state.avatarSrc || 'images.jpeg';
+      img.onerror = () => {
+        img.style.display = 'none';
+        fallback.classList.remove('hidden');
+      };
+
+      const avatarBox = document.getElementById('previewAvatarBox');
+      avatarBox.className = `w-24 h-24 shape-${state.avatarShape} overflow-hidden flex items-center justify-center text-white font-bold text-2xl shadow-lg`;
+      avatarBox.style.backgroundColor = state.accentColor;
+
+      const ring = document.getElementById('previewRing');
+      ring.classList.toggle('hidden', !state.rotatingRing);
+      ring.style.borderColor = state.accentColor;
+
+      document.querySelectorAll('.shape-btn').forEach(btn => {
+        btn.classList.toggle('neu-btn-active', btn.dataset.shape === state.avatarShape);
+      });
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('neu-btn-active', btn.dataset.theme === state.theme);
+      });
+
+      // Name & Handle
+      document.getElementById('previewDisplayName').textContent = state.displayName || 'Unnamed';
+      document.getElementById('previewHandle').textContent = state.handle || '';
+
+      // Bio Lines
+      const bioList = document.getElementById('previewBioList');
+      bioList.innerHTML = '';
+      state.bioLines.filter(Boolean).forEach(line => {
+        const div = document.createElement('div');
+        div.className = 'px-3.5 py-2 rounded-xl text-xs leading-relaxed border';
+        div.style.background = preset.bioBg;
+        div.style.borderColor = preset.bioBorder;
+        div.textContent = line;
+        bioList.appendChild(div);
+      });
+
+      // Audio Box
+      const audioBox = document.getElementById('previewAudioBox');
+      audioBox.classList.toggle('hidden', !state.audio.enabled);
+      audioBox.style.background = preset.playerBg;
+      audioBox.style.borderColor = preset.bioBorder;
+      document.getElementById('previewTrackTitle').textContent = state.audio.title || 'Untitled Track';
+      document.getElementById('previewTrackArtist').textContent = state.audio.artist || 'Unknown Artist';
+
+      const playBtn = document.getElementById('previewPlayBtn');
+      playBtn.style.backgroundColor = state.accentColor;
+      document.getElementById('previewProgressFill').style.backgroundColor = state.accentColor;
+
+      const audioEl = document.getElementById('studioAudio');
+      if (state.audio.src && audioEl.src !== state.audio.src) {
+        audioEl.src = state.audio.src;
+      }
+
+      // Links
+      const linksList = document.getElementById('previewLinksList');
+      linksList.innerHTML = '';
+      state.links.filter(l => l.visible).forEach(link => {
+        const a = document.createElement('a');
+        a.href = link.url || '#';
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.className = 'w-full px-4 py-3 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold transition hover:scale-[1.01]';
+        a.style.background = preset.linkBg;
+        a.style.color = preset.linkText;
+        a.style.borderColor = preset.linkBorder;
+
+        const left = document.createElement('span');
+        left.className = 'flex items-center gap-2.5 truncate';
+        left.innerHTML = `<i class="${link.icon || 'fa-solid fa-link'}" style="color:${state.accentColor}"></i><span class="truncate">${link.label || link.url || 'Link'}</span>`;
+
+        const arrow = document.createElement('i');
+        arrow.className = 'fa-solid fa-arrow-up-right-from-square text-[11px] opacity-70';
+
+        a.append(left, arrow);
+        linksList.appendChild(a);
+      });
+
+      // Matrix Rain visibility
+      const matrixCanvas = document.getElementById('previewMatrixCanvas');
+      matrixCanvas.classList.toggle('hidden', !state.matrixRain);
     }
 
-    // Bindings
-    ['input'].forEach(ev => {
-      els.inAvatar.addEventListener(ev, e => { state.avatar = e.target.value; save(); renderPreview(); });
-      els.inName.addEventListener(ev, e => { state.name = e.target.value; save(); renderPreview(); });
-      els.inHandle.addEventListener(ev, e => { state.handle = e.target.value; save(); renderPreview(); });
-      els.inBio.addEventListener(ev, e => {
-        state.bio = e.target.value;
-        els.bioCount.textContent = `${state.bio.length}/160`;
-        save(); renderPreview();
+    function syncInputsFromState() {
+      document.getElementById('avatarUrlInput').value = state.avatarSrc || '';
+      document.getElementById('rotatingRingToggle').checked = Boolean(state.rotatingRing);
+      document.getElementById('displayNameInput').value = state.displayName || '';
+      document.getElementById('handleInput').value = state.handle || '';
+      document.getElementById('audioEnabledToggle').checked = Boolean(state.audio.enabled);
+      document.getElementById('audioTitleInput').value = state.audio.title || '';
+      document.getElementById('audioArtistInput').value = state.audio.artist || '';
+      document.getElementById('audioSrcInput').value = state.audio.src || '';
+      document.getElementById('matrixToggle').checked = Boolean(state.matrixRain);
+      document.getElementById('customAccentPicker').value = state.accentColor || '#ff4da6';
+    }
+
+    function renderAll() {
+      applyI18n();
+      syncInputsFromState();
+      renderBioEditor();
+      renderLinksEditor();
+      renderPreview();
+    }
+
+    // Matrix Rain Loop
+    (function initMatrixRain() {
+      const canvas = document.getElementById('previewMatrixCanvas');
+      const ctx = canvas.getContext('2d');
+      const chars = '01LINKERSTUDIO兔🐰';
+      let drops = [];
+
+      function resize() {
+        const parent = canvas.parentElement;
+        if (!parent) return;
+        canvas.width = parent.clientWidth || 340;
+        canvas.height = parent.clientHeight || 560;
+        const cols = Math.max(1, Math.floor(canvas.width / 16));
+        drops = Array.from({ length: cols }, () => Math.random() * (canvas.height / 16));
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+
+      setInterval(() => {
+        if (!state.matrixRain || canvas.classList.contains('hidden')) return;
+        const preset = THEME_PRESETS[state.theme] || THEME_PRESETS.cyberCarrotPink;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = preset.matrixColor || state.accentColor;
+        ctx.font = '13px "Fira Code", monospace';
+
+        for (let i = 0; i < drops.length; i++) {
+          const text = chars[Math.floor(Math.random() * chars.length)];
+          ctx.fillText(text, i * 16, drops[i] * 16);
+          if (drops[i] * 16 > canvas.height && Math.random() > 0.975) {
+            drops[i] = 0;
+          }
+          drops[i] += 0.65;
+        }
+      }, 55);
+    })();
+
+    // Event Wiring
+    document.querySelectorAll('[data-tab], [data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab || btn.dataset.nav;
+        setActiveTab(target);
+        document.getElementById('mobileMenu').classList.add('hidden');
       });
-      els.inAudioTitle.addEventListener(ev, e => { state.audioTitle = e.target.value; save(); renderPreview(); });
-      els.inAudioSrc.addEventListener(ev, e => { state.audioSrc = e.target.value; save(); });
     });
 
-    els.inAvatarFile.addEventListener('change', e => {
-      const file = e.target.files[0];
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => {
+      document.getElementById('mobileMenu').classList.remove('hidden');
+    });
+    document.getElementById('closeMobileMenu').addEventListener('click', () => {
+      document.getElementById('mobileMenu').classList.add('hidden');
+    });
+
+    function toggleLang() {
+      state.lang = state.lang === 'zh-Hant' ? 'en' : 'zh-Hant';
+      saveState();
+      applyI18n();
+    }
+    document.getElementById('langToggleBtn').addEventListener('click', toggleLang);
+    document.getElementById('mobileLangBtn').addEventListener('click', toggleLang);
+
+    // Mobile Editor / Live Preview Toggle
+    const showEditorBtn = document.getElementById('mobileShowEditor');
+    const showPreviewBtn = document.getElementById('mobileShowPreview');
+    const editorCol = document.getElementById('editorColumn');
+    const previewCol = document.getElementById('previewColumn');
+
+    showEditorBtn.addEventListener('click', () => {
+      editorCol.classList.remove('hidden');
+      previewCol.classList.add('hidden');
+      previewCol.classList.add('lg:block');
+      showEditorBtn.setAttribute('aria-pressed', 'true');
+      showPreviewBtn.setAttribute('aria-pressed', 'false');
+      showEditorBtn.classList.add('active');
+      showPreviewBtn.classList.remove('active');
+    });
+
+    showPreviewBtn.addEventListener('click', () => {
+      editorCol.classList.add('hidden');
+      editorCol.classList.add('lg:block');
+      previewCol.classList.remove('hidden');
+      showEditorBtn.setAttribute('aria-pressed', 'false');
+      showPreviewBtn.setAttribute('aria-pressed', 'true');
+      showEditorBtn.classList.remove('active');
+      showPreviewBtn.classList.add('active');
+      renderPreview();
+    });
+
+    // Mobile Frame vs Card Mode
+    const modeMobileBtn = document.getElementById('modeMobileBtn');
+    const modeCardBtn = document.getElementById('modeCardBtn');
+    const frameOuter = document.getElementById('frameOuter');
+    const phoneTopBar = document.getElementById('phoneTopBar');
+
+    modeMobileBtn.addEventListener('click', () => {
+      frameOuter.className = 'w-full max-w-[370px] mx-auto transition-all duration-300 rounded-[42px] p-3 bg-[#e2e7ec] shadow-[12px_12px_28px_#c7cbd0,-10px_-10px_24px_#ffffff] border-4 border-white/70';
+      phoneTopBar.classList.remove('hidden');
+      modeMobileBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#ecf0f3] shadow text-[#3498db]';
+      modeCardBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#646b82]';
+    });
+
+    modeCardBtn.addEventListener('click', () => {
+      frameOuter.className = 'w-full max-w-[390px] mx-auto transition-all duration-300 rounded-3xl p-0 bg-transparent shadow-none border-0';
+      phoneTopBar.classList.add('hidden');
+      modeCardBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#ecf0f3] shadow text-[#3498db]';
+      modeMobileBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold text-[#646b82]';
+    });
+
+    // Profile Inputs
+    document.getElementById('avatarFileInput').addEventListener('change', e => {
+      const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => { state.avatar = reader.result; els.inAvatar.value = reader.result; save(); renderPreview(); };
+      reader.onload = () => {
+        state.avatarSrc = String(reader.result || '');
+        document.getElementById('avatarUrlInput').value = state.avatarSrc;
+        saveState();
+        renderPreview();
+      };
       reader.readAsDataURL(file);
     });
 
-    els.inRing.addEventListener('change', e => { state.showRing = e.target.checked; save(); renderPreview(); });
-    els.inAudioShow.addEventListener('change', e => { state.showAudio = e.target.checked; save(); renderPreview(); });
-
-    document.querySelectorAll('#shape-group .pill-btn').forEach(b => {
-      b.addEventListener('click', () => { state.shape = b.dataset.shape; save(); renderEditorInputs(); renderPreview(); });
-    });
-    document.querySelectorAll('#theme-group .pill-btn').forEach(b => {
-      b.addEventListener('click', () => { state.theme = b.dataset.theme; save(); renderEditorInputs(); renderPreview(); });
+    document.getElementById('useYukiAvatarBtn').addEventListener('click', () => {
+      state.avatarSrc = 'images.jpeg';
+      document.getElementById('avatarUrlInput').value = state.avatarSrc;
+      saveState();
+      renderPreview();
     });
 
-    document.getElementById('add-link-btn').addEventListener('click', () => {
-      state.links.push({ label: '新連結', url: 'https://', icon: 'fas fa-link' });
-      save(); renderEditorInputs(); renderPreview();
+    document.getElementById('avatarUrlInput').addEventListener('input', e => {
+      state.avatarSrc = e.target.value.trim();
+      saveState();
+      renderPreview();
     });
 
-    document.getElementById('reset-btn').addEventListener('click', () => {
-      state = structuredClone(DEFAULT_DATA);
-      save(); renderEditorInputs(); renderPreview();
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.avatarShape = btn.dataset.shape;
+        saveState();
+        renderPreview();
+      });
     });
 
-    document.getElementById('export-btn').addEventListener('click', () => {
-      const linksHtml = state.links.map(l => `      <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="btn"><i class="${l.icon}"></i> ${l.label}</a>`).join('\n');
-      const html = `<!DOCTYPE html>
-<html lang="zh-TW">
+    document.getElementById('rotatingRingToggle').addEventListener('change', e => {
+      state.rotatingRing = e.target.checked;
+      saveState();
+      renderPreview();
+    });
+
+    document.getElementById('displayNameInput').addEventListener('input', e => {
+      state.displayName = e.target.value;
+      saveState();
+      renderPreview();
+    });
+
+    document.getElementById('handleInput').addEventListener('input', e => {
+      state.handle = e.target.value;
+      saveState();
+      renderPreview();
+    });
+
+    document.getElementById('addBioLineBtn').addEventListener('click', () => {
+      state.bioLines.push('');
+      saveState();
+      renderBioEditor();
+      renderPreview();
+    });
+
+    // Audio & Links Inputs
+    document.getElementById('audioEnabledToggle').addEventListener('change', e => {
+      state.audio.enabled = e.target.checked;
+      saveState();
+      renderPreview();
+    });
+    document.getElementById('audioTitleInput').addEventListener('input', e => {
+      state.audio.title = e.target.value;
+      saveState();
+      renderPreview();
+    });
+    document.getElementById('audioArtistInput').addEventListener('input', e => {
+      state.audio.artist = e.target.value;
+      saveState();
+      renderPreview();
+    });
+    document.getElementById('audioSrcInput').addEventListener('input', e => {
+      state.audio.src = e.target.value.trim();
+      saveState();
+      renderPreview();
+    });
+
+    document.getElementById('addLinkBtn').addEventListener('click', () => {
+      state.links.push({
+        id: String(Date.now()),
+        label: 'New Link',
+        url: 'https://example.com',
+        icon: 'fa-solid fa-link',
+        visible: true
+      });
+      saveState();
+      renderLinksEditor();
+      renderPreview();
+    });
+
+    // Audio Playback Controls
+    const audioEl = document.getElementById('studioAudio');
+    const playIcon = document.getElementById('previewPlayIcon');
+    document.getElementById('previewPlayBtn').addEventListener('click', () => {
+      if (!state.audio.src) {
+        showToast(state.lang === 'zh-Hant' ? '請先在「連結與音樂」填入音訊網址' : 'Add an audio URL in Links & Audio first');
+        return;
+      }
+      if (audioEl.paused) {
+        audioEl.play().catch(() => {});
+      } else {
+        audioEl.pause();
+      }
+    });
+
+    audioEl.addEventListener('play', () => {
+      playIcon.className = 'fa-solid fa-pause text-xs';
+    });
+    audioEl.addEventListener('pause', () => {
+      playIcon.className = 'fa-solid fa-play text-xs';
+    });
+    audioEl.addEventListener('timeupdate', () => {
+      document.getElementById('previewTimeCur').textContent = formatTime(audioEl.currentTime);
+      document.getElementById('previewTimeTot').textContent = formatTime(audioEl.duration);
+      const pct = audioEl.duration ? (audioEl.currentTime / audioEl.duration) * 100 : 0;
+      document.getElementById('previewProgressFill').style.width = `${Math.min(100, Math.max(0, pct))}%`;
+    });
+
+    document.getElementById('previewProgressTrack').addEventListener('click', e => {
+      if (!audioEl.duration) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      audioEl.currentTime = ratio * audioEl.duration;
+    });
+
+    // Themes & Accent
+    document.querySelectorAll('.theme-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.theme = btn.dataset.theme;
+        saveState();
+        renderPreview();
+      });
+    });
+
+    document.querySelectorAll('.swatch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.accentColor = btn.dataset.accent;
+        document.getElementById('customAccentPicker').value = state.accentColor;
+        saveState();
+        renderPreview();
+      });
+    });
+
+    document.getElementById('customAccentPicker').addEventListener('input', e => {
+      state.accentColor = e.target.value;
+      saveState();
+      renderPreview();
+    });
+
+    document.getElementById('matrixToggle').addEventListener('change', e => {
+      state.matrixRain = e.target.checked;
+      saveState();
+      renderPreview();
+    });
+
+    // Reset & Export
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      renderAll();
+      showToast((I18N[state.lang] || I18N['zh-Hant']).toastReset);
+    });
+
+    async function copyConfigJson() {
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(state, null, 2));
+        showToast((I18N[state.lang] || I18N['zh-Hant']).toastCopied);
+      } catch {
+        showToast('Clipboard unavailable');
+      }
+    }
+    document.getElementById('copyJsonInlineBtn').addEventListener('click', copyConfigJson);
+    document.getElementById('copyJsonModalBtn').addEventListener('click', copyConfigJson);
+
+    const exportModal = document.getElementById('exportModal');
+    function openExport() { exportModal.classList.remove('hidden'); }
+    function closeExport() { exportModal.classList.add('hidden'); }
+    document.getElementById('openExportBtn').addEventListener('click', openExport);
+    document.getElementById('mobileExportBtn').addEventListener('click', () => {
+      document.getElementById('mobileMenu').classList.add('hidden');
+      openExport();
+    });
+    document.getElementById('closeExportModal').addEventListener('click', closeExport);
+
+    document.getElementById('downloadHtmlBtn').addEventListener('click', () => {
+      const preset = THEME_PRESETS[state.theme] || THEME_PRESETS.cyberCarrotPink;
+      const safeJson = JSON.stringify(state).replace(/</g, '\\u003c');
+      const standalone = `<!DOCTYPE html>
+<html lang="${state.lang}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${state.name} - 個人頁面</title>
+  <title>${state.displayName || 'Profile'}</title>
+  <script src="https://cdn.tailwindcss.com"><\/script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
-  <style>
-    body{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#111;color:#fff;font-family:'Fira Code','Noto Sans TC',monospace;}
-    .card{max-width:360px;width:100%;background:rgba(148,71,129,0.25);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.3);border-radius:14px;padding:32px 24px;text-align:center;}
-    .avatar{width:96px;height:96px;object-fit:cover;border-radius:${state.shape === 'circle' ? '50%' : '18px'};border:2px solid #eee;margin-bottom:14px;}
-    h1{margin:0 0 6px;font-size:1.7rem;}
-    .bio{text-align:left;white-space:pre-line;font-size:0.85rem;line-height:1.6;border-left:3px solid #eee;padding-left:10px;margin:16px 0;}
-    .links{display:flex;flex-direction:column;gap:10px;}
-    .btn{display:flex;align-items:center;gap:10px;padding:12px;border-radius:6px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.65);color:#fff;text-decoration:none;font-size:0.85rem;}
-    .btn:hover{background:rgba(212,27,141,0.5);}
-  </style>
 </head>
-<body>
-  <div class="card">
-    <img class="avatar" src="${state.avatar}" alt="Avatar" />
-    <h1>${state.name}</h1>
-    <div>${state.handle}</div>
-    <div class="bio">${state.bio}</div>
-    <div class="links">
-${linksHtml}
+<body class="min-h-screen flex items-center justify-center p-4" style="background:${preset.bg};color:${preset.text};">
+  <main class="w-full max-w-md rounded-3xl p-6 text-center space-y-4">
+    <img src="${state.avatarSrc || ''}" alt="Avatar" class="w-24 h-24 rounded-full mx-auto object-cover" />
+    <h1 class="text-2xl font-bold">${state.displayName || ''}</h1>
+    <p class="text-xs font-mono opacity-85">${state.handle || ''}</p>
+    <div class="space-y-2 text-left">
+      ${state.bioLines.filter(Boolean).map(l => `<div class="p-3 rounded-xl text-xs" style="background:${preset.bioBg};border:1px solid ${preset.bioBorder};">${l}</div>`).join('')}
     </div>
-  </div>
+    <div class="space-y-2.5 pt-2">
+      ${state.links.filter(l => l.visible).map(l => `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="block w-full py-3 px-4 rounded-2xl text-xs font-bold" style="background:${preset.linkBg};color:${preset.linkText};border:1px solid ${preset.linkBorder};"><i class="${l.icon || 'fa-solid fa-link'} mr-2"></i>${l.label || l.url}</a>`).join('')}
+    </div>
+  </main>
+  <script>window.LINKER_STUDIO_DATA = ${safeJson};<\/script>
 </body>
 </html>`;
-      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const blob = new Blob([standalone], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${state.name.replace(/\s+/g, '_')}_profile.html`;
+      a.href = url;
+      a.download = 'linker-studio-profile.html';
       a.click();
+      URL.revokeObjectURL(url);
+      showToast((I18N[state.lang] || I18N['zh-Hant']).toastDownloaded);
     });
 
-    // Subtle Matrix Rain in Preview Stage (only visible in Yuki theme)
-    const canvas = document.getElementById('preview-matrix');
-    const ctx = canvas.getContext('2d');
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ｦｧｨｩｪｫｬｭｮｯｱｲｳｴｵｶｷｸｹｺ'.split('');
-    let drops = [];
-    function initCanvas() {
-      canvas.width = els.pvStage.clientWidth || 380;
-      canvas.height = els.pvStage.clientHeight || 640;
-      drops = Array(Math.floor(canvas.width / 14)).fill(1);
-    }
-    initCanvas();
-    setInterval(() => {
-      if (state.theme !== 'yuki') {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        return;
-      }
-      ctx.fillStyle = 'rgba(17, 10, 20, 0.08)';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#f472b6';
-      ctx.font = '13px monospace';
-      drops.forEach((y, i) => {
-        const text = chars[Math.floor(Math.random() * chars.length)];
-        ctx.fillText(text, i * 14, y * 14);
-        if (y * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      });
-    }, 45);
-
-    renderEditorInputs();
-    renderPreview();
+    // Initial Render
+    renderAll();
   </script>
 </body>
 </html>
